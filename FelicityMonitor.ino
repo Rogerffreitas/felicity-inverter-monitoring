@@ -2,7 +2,6 @@
 #include <ArduinoOTA.h>
 #include <WiFiManager.h>
 #include <time.h>
-#include <stdio.h>
 
 #include "config.h"
 #include "modbus.h"
@@ -12,7 +11,6 @@
 namespace {
   const char* WIFI_PORTAL_SSID = "AP-IVEM3024";
   const char* OTA_HOSTNAME = "felicity-ivem3024";
-  const uint16_t MODEL_REGISTER = 0xF801;
 
   unsigned long lastReadAt = 0;
   bool firstReadDone = false;
@@ -21,10 +19,18 @@ namespace {
     String out;
     for (size_t i = 0; i < input.length(); i++) {
       char c = input[i];
-      if (c == '\\' || c == '"') out += '\\';
-      if (c == '\n') out += "\\n";
-      else if (c == '\r') out += "\\r";
-      else out += c;
+      if (c == '\\' || c == '"') {
+        out += '\\';
+        out += c;
+      } else if (c == '\n') {
+        out += "\\n";
+      } else if (c == '\r') {
+        out += "\\r";
+      } else if (c == '\t') {
+        out += "\\t";
+      } else {
+        out += c;
+      }
     }
     return out;
   }
@@ -43,6 +49,7 @@ namespace {
     WiFiManager wifiManager;
     wifiManager.setDebugOutput(false);
     wifiManager.setConfigPortalTimeout(180);
+
     if (!wifiManager.autoConnect(WIFI_PORTAL_SSID)) {
       delay(1000);
       ESP.restart();
@@ -53,11 +60,11 @@ namespace {
   }
 
   void sendReadError(const String& error) {
-    String payload = "{\"status\":\"read_error\",\"error\":\"" + error +
-                     "\",\"last_attempt\":" + String(currentUnixTime()) + "}";
+    String payload = "{\\"status\\":\\"read_error\\",\\"error\\":\\"" +
+                     jsonEscape(error) + "\\",\\"last_attempt\\":" +
+                     String(currentUnixTime()) + "}";
     String response;
-    int code = firebaseReq("PATCH", modelPath().c_str(), payload, response);
-    Serial.printf("Firebase erro leitura: HTTP %d - %s\n", code, response.c_str());
+    firebaseReq("PATCH", modelPath().c_str(), payload, response);
   }
 
   void readAndSendModel() {
@@ -69,29 +76,22 @@ namespace {
       return;
     }
 
-    unsigned long timestamp = currentUnixTime();
     String payload = "{";
-    payload += "\"model\":\"" + model.name + "\",";
-    payload += "\"model_code\":" + String(model.code) + ",";
-    payload += "\"model_hex\":\"" + model.hex + "\",";
-    payload += "\"status\":\"online\",";
-    payload += "\"last_update\":" + String(timestamp);
+    payload += "\\"model\\":\\"" + model.name + "\\",";
+    payload += "\\"model_code\\":" + String(model.code) + ",";
+    payload += "\\"model_hex\\":\\"" + model.hex + "\\",";
+    payload += "\\"status\\":\\"online\\",";
+    payload += "\\"last_update\\":" + String(currentUnixTime());
     payload += "}";
 
     String response;
-    int code = firebaseReq("PUT", modelPath().c_str(), payload, response);
-    Serial.printf("Modelo %s (%s), Firebase HTTP %d\n",
-                  model.name.c_str(), model.hex.c_str(), code);
-    if (code < 200 || code >= 300) {
-      Serial.println("Falha Firebase: " + response);
-    } else {
-      Serial.println("Modelo enviado ao Firebase.");
-    }
+    firebaseReq("PUT", modelPath().c_str(), payload, response);
   }
 }
 
 void setup() {
-  // A UART do ESP-01 (GPIO1 TX / GPIO3 RX) comunica com o MAX3232.
+  // GPIO1 (TX) e GPIO3 (RX) sao a UART Modbus ligada ao MAX3232.
+  // Nao usar Serial.print/println: isso enviaria texto ao barramento do inversor.
   Serial.setDebugOutput(false);
   Serial.begin(MODBUS_BAUD_RATE, SERIAL_8N1);
   delay(250);
@@ -100,7 +100,6 @@ void setup() {
   configTime(GMT_OFFSET_SECONDS, DAYLIGHT_OFFSET_SECONDS,
              "pool.ntp.org", "time.nist.gov");
 
-  // Aguarda brevemente a sincronizacao do relogio, sem bloquear indefinidamente.
   unsigned long started = millis();
   while (time(nullptr) < 100000 && millis() - started < 10000) {
     ArduinoOTA.handle();
