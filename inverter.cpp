@@ -1,6 +1,7 @@
 #include "inverter.h"
 #include "modbus.h"
 #include "config.h"
+#include <stdio.h>
 
 bool inverterReadModel(InverterModel& model, String& error) {
   uint16_t code = 0;
