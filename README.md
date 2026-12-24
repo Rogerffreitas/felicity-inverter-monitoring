@@ -38,7 +38,7 @@ A UART do ESP-01 é usada exclusivamente para Modbus em 2400 baud, 8N1. O firmwa
 2. Copie `config.example.h` para `config.h`.
 3. Preencha API Key do Firebase, o mesmo e-mail e senha de autenticação usados pelo ESP8266 no projeto Monitoramento, e o UUID deste dispositivo.
 4. Não envie `config.h` ao GitHub: ele está no `.gitignore`.
-5. Selecione a placa ESP-01 / ESP8266 compatível e abra `felicity-inverter-monitoring.ino` (o nome coincide com a pasta criada pelo clone).
+5. Renomeie a pasta clonada para `felicity_inverter_monitoring` (sem hífens), abra `felicity_inverter_monitoring.ino`, selecione a placa ESP-01 / ESP8266 compatível e grave.
 
 O Firebase Realtime Database configurado no exemplo usa o projeto já utilizado pelo Monitoramento. Confira se a API Key e as credenciais correspondem ao mesmo projeto Firebase.
 
