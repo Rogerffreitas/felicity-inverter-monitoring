@@ -1,0 +1,10 @@
+# Credenciais locais
+config.h
+
+# Arduino / PlatformIO
+.pio/
+.vscode/
+*.elf
+*.bin
+*.hex
+*.map
