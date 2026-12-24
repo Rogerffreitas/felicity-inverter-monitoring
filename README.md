@@ -28,7 +28,7 @@ Use um conversor **MAX3232** alimentado em 3,3 V. Não ligue os sinais RS232 dir
 
 No conector RJ45 do inversor, conforme a pinagem identificada nos testes: pino 1 = TX do inversor, pino 2 = RX do inversor e pino 4 ou 8 = GND. **Não conecte o pino 3 (+12 V) ao MAX3232 ou ao ESP-01.**
 
-A UART do ESP-01 é usada para Modbus em 2400 baud, 8N1. Durante a gravação do firmware, desconecte o conversor serial se ele interferir no boot/programação. Mensagens de boot da UART podem aparecer antes da inicialização do firmware; a consulta Modbus só começa depois do setup.
+A UART do ESP-01 é usada exclusivamente para Modbus em 2400 baud, 8N1. O firmware não usa `Serial.print()` ou `Serial.println()`, pois isso enviaria texto ao inversor e corromperia a comunicação. Durante a gravação do firmware, desconecte o conversor serial se ele interferir no boot/programação. Mensagens de boot da UART podem aparecer antes da inicialização do firmware; a consulta Modbus só começa depois do setup.
 
 ## Configuração
 
