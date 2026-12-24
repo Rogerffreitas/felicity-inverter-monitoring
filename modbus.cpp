@@ -23,7 +23,6 @@ uint16_t modbusCrc16(const uint8_t* data, size_t length) {
 
 bool modbusReadHoldingRegister(uint8_t slaveId, uint16_t address,
                                uint16_t& value, String& error) {
-  // Modbus RTU: [slave][03][address hi][address lo][qty hi][qty lo][CRC lo][CRC hi]
   uint8_t request[8] = {
     slaveId, 0x03,
     (uint8_t)(address >> 8), (uint8_t)(address & 0xFF),
@@ -40,17 +39,23 @@ bool modbusReadHoldingRegister(uint8_t slaveId, uint16_t address,
 
   uint8_t response[7];
   size_t received = 0;
+  size_t expected = 3;
   unsigned long started = millis();
 
-  while ((millis() - started) < RESPONSE_TIMEOUT_MS && received < sizeof(response)) {
-    while (Serial.available() && received < sizeof(response)) {
+  while ((millis() - started) < RESPONSE_TIMEOUT_MS && received < expected) {
+    while (Serial.available() && received < expected) {
       response[received++] = (uint8_t)Serial.read();
+      if (received == 3) {
+        // Resposta normal: 7 bytes. Excecao Modbus: 5 bytes.
+        expected = (response[1] & 0x80) ? 5 : 7;
+      }
     }
     yield();
   }
 
-  if (received != sizeof(response)) {
-    error = "Timeout/ resposta incompleta: " + String(received) + " de 7 bytes";
+  if (received != expected) {
+    error = "Timeout/ resposta incompleta: " + String(received) +
+            " de " + String(expected) + " bytes";
     return false;
   }
 
@@ -59,21 +64,21 @@ bool modbusReadHoldingRegister(uint8_t slaveId, uint16_t address,
     return false;
   }
 
+  uint16_t receivedCrc = (uint16_t)response[expected - 2] |
+                         ((uint16_t)response[expected - 1] << 8);
+  uint16_t calculatedCrc = modbusCrc16(response, expected - 2);
+  if (receivedCrc != calculatedCrc) {
+    error = "CRC invalido na resposta Modbus";
+    return false;
+  }
+
   if (response[1] & 0x80) {
     error = "Excecao Modbus: codigo " + String(response[2], HEX);
     return false;
   }
 
-  if (response[1] != 0x03 || response[2] != 0x02) {
+  if (response[1] != 0x03 || response[2] != 0x02 || expected != 7) {
     error = "Resposta Modbus com funcao ou tamanho inesperado";
-    return false;
-  }
-
-  uint16_t receivedCrc = (uint16_t)response[5] |
-                         ((uint16_t)response[6] << 8);
-  uint16_t calculatedCrc = modbusCrc16(response, 5);
-  if (receivedCrc != calculatedCrc) {
-    error = "CRC invalido na resposta Modbus";
     return false;
   }
 
