@@ -17,6 +17,18 @@ namespace {
   unsigned long lastReadAt = 0;
   bool firstReadDone = false;
 
+  String jsonEscape(const String& input) {
+    String out;
+    for (size_t i = 0; i < input.length(); i++) {
+      char c = input[i];
+      if (c == '\\' || c == '"') out += '\\';
+      if (c == '\n') out += "\\n";
+      else if (c == '\r') out += "\\r";
+      else out += c;
+    }
+    return out;
+  }
+
   String modelPath() {
     return String("/devices/") + DEVICE_ID + "/inverter/model.json";
   }
@@ -52,9 +64,7 @@ namespace {
     InverterModel model;
     String error;
 
-    Serial.println("Consultando modelo do inversor...");
     if (!inverterReadModel(model, error)) {
-      Serial.println("Falha Modbus: " + error);
       sendReadError(error);
       return;
     }
