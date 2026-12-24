@@ -38,7 +38,7 @@ A UART do ESP-01 é usada exclusivamente para Modbus em 2400 baud, 8N1. O firmwa
 2. Copie `config.example.h` para `config.h`.
 3. Preencha API Key do Firebase, o mesmo e-mail e senha de autenticação usados pelo ESP8266 no projeto Monitoramento, e o UUID deste dispositivo.
 4. Não envie `config.h` ao GitHub: ele está no `.gitignore`.
-5. Selecione a placa ESP-01 / ESP8266 compatível e grave `FelicityMonitor.ino`.
+5. Selecione a placa ESP-01 / ESP8266 compatível e abra `felicity-inverter-monitoring.ino` (o nome coincide com a pasta criada pelo clone).
 
 O Firebase Realtime Database configurado no exemplo usa o projeto já utilizado pelo Monitoramento. Confira se a API Key e as credenciais correspondem ao mesmo projeto Firebase.
 
@@ -46,7 +46,7 @@ O Firebase Realtime Database configurado no exemplo usa o projeto já utilizado 
 
 Ao iniciar, o ESP conecta à última rede salva. Se não conseguir conectar, o WiFiManager abre o portal **AP-IVEM3024** para configurar a rede Wi-Fi. Depois, o firmware consulta o modelo do inversor e grava um objeto JSON com o código, nome, status e horário da última leitura.
 
-O envio usa Firebase Authentication (ID token) e renova o token quando necessário. As regras do RTDB precisam autorizar o UID desse usuário a gravar no UUID informado em `DEVICE_ID`.
+O envio usa Firebase Authentication (ID token) e renova o token quando necessário. As regras atuais do Solar Monitor autorizam escrita em `monitoramento-energia`, `active-power` e `power-history`, mas ainda não em `inverter`. Para este firmware, acrescente dentro de `devices/$deviceId` a regra abaixo e publique as regras no RTDB:\n\n```json\n\"inverter\": {\n  \".write\": \"auth != null && root.child('device-writers').child(auth.uid).child($deviceId).val() === true\"\n}\n```\n\nAlém disso, o UID da conta Firebase usada pelo ESP precisa estar autorizado em `device-writers/{UID}/{DEVICE_ID}: true`. As regras de leitura do usuário continuam dependendo de `user-device-access`.
 
 ## Estrutura enviada ao Firebase
 
